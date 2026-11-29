@@ -257,13 +257,18 @@ export default function Today() {
   const clockText = `${Math.floor(nowMin / 60) % 12 || 12}:${String(nowMin % 60).padStart(2, '0')}`;
   const openOccurrence = (o: Occurrence) => setSheet({ mode: 'occurrence', occurrence: o });
 
-  // Your own late and due-today things, first (phone: under "Next up"; desktop: beside the
-  // headline), so they're on the first screen.
+  // The two of you, for what's shared: either of you can pick it up.
+  const partnerColors: [string, string] | undefined =
+    people.me && people.partner ? [people.me.color, people.partner.color] : undefined;
+  // Your own late and due-today things, then the shared ones, first (phone: under "Next up";
+  // desktop: beside the headline), so they're on the first screen.
   const onYou =
     me && items && today ? (
       <OnYou
         me={me}
         list={mine}
+        shared={lists.get(null)}
+        sharedColors={partnerColors}
         today={today}
         onComplete={actions.complete}
         onReopen={actions.reopen}
@@ -513,8 +518,6 @@ export default function Today() {
     return { groups, missed, anytime, hidden: total - shown };
   };
   const activeKey = column === undefined ? (me?.id ?? null) : column;
-  const partnerColors: [string, string] | undefined =
-    people.me && people.partner ? [people.me.color, people.partner.color] : undefined;
 
   const whoBlock = items ? (
     <View style={styles.block}>
