@@ -155,14 +155,19 @@ export default function Tasks() {
     [items, today, timeZone, settling],
   );
 
-  const initial: Section =
-    params.section === 'routines' || params.section === 'projects'
+  // A link can open a section: Projects, Routines, Shared or someone's list ("N more shared"
+  // and "N more on your list" on Today).
+  const linked =
+    params.section &&
+    (['routines', 'projects', 'shared'].includes(params.section) ||
+      people.assignable.some((p) => p.id === params.section))
       ? params.section
-      : (people.me?.id ?? 'shared');
+      : null;
+  const initial: Section = linked ?? people.me?.id ?? 'shared';
   const [section, setSection] = useState<Section>(initial);
   useEffect(() => {
-    if (params.section === 'routines' || params.section === 'projects') setSection(params.section);
-  }, [params.section]);
+    if (linked) setSection(linked);
+  }, [linked]);
 
   const partnerColors: [string, string] | undefined =
     people.me && people.partner ? [people.me.color, people.partner.color] : undefined;

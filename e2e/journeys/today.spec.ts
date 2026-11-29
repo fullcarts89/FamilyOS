@@ -254,6 +254,42 @@ test.describe('Today: your own things first', () => {
     ).toBeVisible();
   });
 
+  test('shared things due today are at the top with yours; “I’ll take it” makes one yours', async ({
+    maya,
+    mayaApi,
+  }) => {
+    const title = 'Put up the Christmas lights';
+    const today = await mayaApi.today();
+    const created = await mayaApi.request(`/households/${mayaApi.householdId}/work-items`, {
+      method: 'POST',
+      body: { title, ownerMemberId: null, dueOn: today, inbox: false },
+    });
+    expect(created.status).toBe(201);
+    await maya.reload();
+    await expect(greeting(maya, 'Maya')).toBeVisible();
+
+    // "Shared", right under "On you" in the same card at the top, not only in the lists below.
+    const onYou = maya.getByRole('region', { name: 'On you: late and due today' });
+    const shared = maya.getByRole('region', { name: 'Shared: late and due today' });
+    await expect(onYou).toBeVisible();
+    await expect(shared.getByRole('checkbox', { name: `Complete ${title}` })).toBeVisible();
+    const lists = maya.getByText('Who’s on what', { exact: true });
+    const [mineBox, sharedBox, listsBox] = await Promise.all([
+      onYou.boundingBox(),
+      shared.boundingBox(),
+      lists.boundingBox(),
+    ]);
+    expect(sharedBox?.y ?? 0).toBeGreaterThan(mineBox?.y ?? 0);
+    expect(sharedBox?.y ?? Infinity).toBeLessThan(listsBox?.y ?? 0);
+
+    // Either of you can pick it up from there: it moves to "On you".
+    await shared.getByRole('button', { name: `I’ll take it: ${title}` }).click();
+    await expect(toast(maya, `Yours now: ${title}`)).toBeVisible();
+    await expect(onYou.getByRole('checkbox', { name: `Complete ${title}` })).toBeVisible();
+    await expect(shared).toBeHidden();
+    await expect.poll(async () => (await mayaApi.item(title)).ownerMemberId).toBe(mayaApi.memberId);
+  });
+
   test('something with no date shows on Today under “Anytime”, in a new household too', async ({
     app,
   }) => {
